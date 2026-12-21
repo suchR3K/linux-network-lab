@@ -1,46 +1,34 @@
 #!/usr/bin/env bash
-set -euo pipefail
-export LC_ALL=C
+set -o pipefail
+limit=500
+folders=()
 
-usage() {
-    printf 'Usage: bash %s [-t threshold_MiB] -d directory [-d directory ...]\n' "$0"
-}
-
-threshold=500
-directories=()
-while getopts ':t:d:h' option; do
+# Każde -d dodaje jeden katalog do listy.
+while getopts "t:d:h" option; do
     case "$option" in
-        t) threshold=$OPTARG ;;
-        d) directories+=("$OPTARG") ;;
-        h) usage; exit 0 ;;
-        *) usage >&2; exit 2 ;;
+        t) limit=$OPTARG ;;
+        d) folders+=("$OPTARG") ;;
+        h) echo "Użycie: bash check-directory-size.sh [-t MiB] -d katalog"; exit 0 ;;
+        *) exit 2 ;;
     esac
 done
 shift "$((OPTIND - 1))"
-if (( $# != 0 || ${#directories[@]} == 0 )) ||
-   [[ ! $threshold =~ ^[0-9]{1,9}$ ]]; then
-    usage >&2
+if [[ $# != 0 || ${#folders[@]} == 0 || ! $limit =~ ^[0-9]{1,9}$ ]]; then
+    echo "Podaj katalog przez -d oraz poprawny limit."
     exit 2
 fi
-threshold=$((10#$threshold))
+
 result=0
-for directory in "${directories[@]}"; do
-    if [[ ! -d $directory ]]; then
-        printf 'ERROR: not a directory: %s\n' "$directory" >&2
-        result=2
-        continue
+for folder in "${folders[@]}"; do
+    if [ ! -d "$folder" ]; then
+        echo "Brak katalogu $folder"
+        exit 2
     fi
-    if measurement=$(du -sm -- "$directory"); then
-        size=${measurement%%[[:space:]]*}
-        if (( size >= threshold )); then
-            printf 'WARN: %s uses %s MiB (threshold: %s MiB)\n' "$directory" "$size" "$threshold"
-            if (( result == 0 )); then result=1; fi
-        else
-            printf 'OK: %s uses %s MiB\n' "$directory" "$size"
-        fi
-    else
-        printf 'ERROR: could not measure: %s\n' "$directory" >&2
-        result=2
+    size=$(du -sm -- "$folder" | awk 'NR == 1 {print $1}') || exit 2
+    echo "$folder zajmuje $size MiB"
+    if [ "$size" -ge "$limit" ]; then
+        echo "Osiągnięto limit $limit MiB"
+        result=1
     fi
 done
 exit "$result"
