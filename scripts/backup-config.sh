@@ -1,24 +1,17 @@
 #!/usr/bin/env bash
-
-set -euo pipefail
-
-backup_dir="/var/backups/linux-network-lab"
-timestamp="$(date +%Y%m%d-%H%M%s)"
-archive="$backup_dir/server-config-$timestamp.tar.gz"
-
-if [[ "$EUID" -ne 0 ]]; then
-   echo "Uruchom skrypt przez sudo."
-   exit 1
+set -e
+if [ "$EUID" -ne 0 ]; then
+    echo "Uruchom przez sudo na lab-server."
+    exit 1
 fi
 
+# Tylko właściciel może odczytać nową kopię.
 umask 077
-mkdir -p "$backup_dir"
+folder=/var/backups/linux-network-lab
+mkdir -p "$folder"
+archive="$folder/server-$(date +%Y%m%d-%H%M%S)-$$.tar.gz"
 
-tar -czf "$archive" -C /etc \
-   netplan \
-   dnsmasq.conf \
-   dnsmasq.d \
-   nftables.conf \
-   sysctl.d/90-lab-router.conf
+tar -czf "$archive" -C /etc netplan dnsmasq.conf dnsmasq.d \
+    nftables.conf sysctl.d/90-lab-router.conf
 
-echo "Zapisano kopie: $archive"
+echo "Zapisano $archive"
