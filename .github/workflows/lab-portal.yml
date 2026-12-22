@@ -35,5 +35,8 @@ jobs:
 
       - name: Test website
         run: |
-          curl -f -H "Host: portal.lab.test" http://localhost/
-          curl -f -H "Host: portal.lab.test" http://localhost/healthz
+          curl -fsS -H "Host: portal.lab.test" http://127.0.0.1/
+
+      - name: Test health check
+        run: |
+          curl -fsS -H "Host: portal.lab.test" http://127.0.0.1/healthz
